@@ -989,8 +989,12 @@ def assemble(cfg, work, plans, total_v, font, amix_info, voice_dur):
             f"loudnorm=I={audio['voice_lufs']}:TP={audio['true_peak']}:LRA=7:print_format=none,"
             f"atrim=0:{total_v:.3f},asetpts=PTS-STARTPTS[voice]")
     af.append(af_g)
-    # для ducking нужна sidechain копия голоса (та же нормализованная)
-    af.append("[voice]asplit=2[voice_mix][voice_sc]")
+    # для ducking нужна sidechain копия голоса (та же нормализованная);
+    # без музыки asplit не нужен: второй выход остался бы неподключённым
+    if music and audio.get("duck", True):
+        af.append("[voice]asplit=2[voice_mix][voice_sc]")
+    else:
+        af.append("[voice]anull[voice_mix]")
     if music:
         m_fade_in = audio.get("music_fade_in", 1.0)
         m_fade_out = audio.get("music_fade_out", 1.5)
